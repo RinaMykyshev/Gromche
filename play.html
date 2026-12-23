@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffd60a">
+<title>Громче!</title>
+<link rel="stylesheet" href="/fonts/unbounded/index.css">
+<link rel="stylesheet" href="/fonts/golos/index.css">
+<style>
+:root{--ink:#15161a;--sun:#ffd60a;--red:#e5261f;--display:'Unbounded Variable',system-ui,sans-serif;--body:'Golos Text Variable',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--sun);color:var(--ink);font:500 17px/1.4 var(--body);-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:4px solid #1f7ae0;outline-offset:3px}
+main{min-height:100dvh;max-width:480px;margin:auto;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+h1{font:900 clamp(38px,12.5vw,58px)/1 var(--display);letter-spacing:-.04em}
+.field{display:block;width:100%;height:60px;border:3px solid var(--ink);border-radius:12px;background:#fff;padding:0 16px;font-size:20px;font-weight:600}
+label{display:grid;gap:6px;font-weight:600}
+.big{width:100%;min-height:66px;padding:10px 16px;border:0;border-radius:12px;background:var(--ink);color:#fff;font:800 19px/1.2 var(--display);cursor:pointer}
+.big:active{transform:translateY(2px)}
+.big:disabled{opacity:.5}
+.link{background:none;border:0;padding:12px;text-decoration:underline;font-weight:600;cursor:pointer}
+.cars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cars button{border:3px solid transparent;background:#fff8;border-radius:12px;padding:8px 4px;cursor:pointer;min-height:56px}
+.cars button[aria-pressed=true]{border-color:var(--ink);background:#fff}
+.cars img{width:100%;display:block}
+.err{background:var(--red);color:#fff;border-radius:12px;padding:12px 16px;font-weight:600}
+.small{font-size:15px}
+#game{align-items:center;text-align:center;justify-content:space-between}
+#car{width:min(62vw,260px);transition:transform .1s}
+#who{font:800 22px/1.2 var(--display);overflow-wrap:anywhere}
+#status{font:900 clamp(30px,10vw,46px)/1.08 var(--display);letter-spacing:-.03em;min-height:2.2em;display:grid;place-content:center;overflow-wrap:anywhere}
+#hint{min-height:3em}
+.meter{width:100%;display:grid;grid-template-columns:repeat(14,1fr);gap:4px;height:84px;align-items:end}
+.meter i{background:#15161a2b;border-radius:4px}
+.meter i.on{background:var(--ink)}
+.meter i.on.hot{background:var(--red)}
+.road{width:100%;height:20px;border-radius:10px;background:#fff;border:3px solid var(--ink);overflow:hidden}
+.road b{display:block;height:100%;width:0;background:var(--ink)}
+#tap{height:150px;font-size:30px;background:var(--red);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#net{position:fixed;inset:0 0 auto;background:var(--ink);color:#fff;text-align:center;padding:calc(8px + env(safe-area-inset-top)) 8px 8px;font-size:15px;z-index:5}
+body.go{background:#fff}
+</style>
+</head>
+<body>
+<div id="net" hidden data-i="net"></div>
+<main id="join">
+  <h1 data-i="title"></h1>
+  <p data-i="intro"></p>
+  <form id="form" style="display:contents">
+    <label id="codeBox"><span data-i="code"></span><input class="field" id="code" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+    <label><span data-i="nick"></span><input class="field" id="name" maxlength="16" autocomplete="nickname" enterkeyhint="done"></label>
+    <div class="cars" id="cars"></div>
+    <div class="err" id="err" role="alert" hidden></div>
+    <button class="big" id="go" data-i="join"></button>
+  </form>
+  <button class="link" id="noMic" data-i="noMic" hidden></button>
+  <p class="small" data-i="privacy"></p>
+</main>
+<main id="game" hidden>
+  <div id="who"></div>
+  <img id="car" alt="">
+  <div id="status" role="status"></div>
+  <p id="hint"></p>
+  <div class="road"><b id="bar"></b></div>
+  <div class="meter" id="meter" aria-hidden="true"></div>
+  <button class="big" id="tap" data-i="tap" hidden></button>
+  <button class="big" id="fixMic" data-i="fixMic" hidden></button>
+</main>
+<script src="/vehicles.js"></script>
+<script>
+const T = {
+  ru: { title:'Громче!', intro:'Кричи в телефон, и твоя машинка поедет. Чем громче, тем быстрее.', code:'Код с экрана', nick:'Твой никнейм', join:'Включить микрофон и войти',
+    noMic:'Играть без микрофона', privacy:'Звук не записывается и никуда не отправляется. Телефон передаёт только уровень громкости.', net:'Связь пропала, подключаемся…',
+    tap:'ЖМИ БЫСТРЕЕ!', fixMic:'Включить микрофон снова', ready:'Ты в игре', readyHint:'Крикни для проверки: шкала должна вырасти. Старт скоро, смотри на экран.', readyTap:'Старт скоро, смотри на экран. Ты едешь нажатиями на кнопку.',
+    wait:'Гонка уже идёт', waitHint:'Ты поедешь в следующей.', cd:'Приготовься', shout:'КРИЧИ!', press:'ЖМИ!', place:'место', of:'из', finish:'Финиш!', resHint:'Следующую гонку запустят с экрана.',
+    needName:'Введи никнейм.', needCode:'Введи 4 цифры кода с экрана.', noroom:'Такой игры нет. Проверь код на экране или отсканируй QR ещё раз.', full:'Все места заняты.', kicked:'Ведущий убрал тебя из игры. Можно войти снова.',
+    micNo:'Нет доступа к микрофону. Разреши его в настройках браузера и попробуй ещё раз.', micApp:'Здесь микрофон недоступен. Открой ссылку в Safari или Chrome.', connecting:'Подключаемся…' },
+  kk: { title:'Айқайла!', intro:'Телефонға айқайла, сонда көлігің жүреді. Неғұрлым қатты болса, соғұрлым жылдам.', code:'Экрандағы код', nick:'Никнеймің', join:'Микрофонды қосып, кіру',
+    noMic:'Микрофонсыз ойнау', privacy:'Дыбыс жазылмайды және ешқайда жіберілмейді. Телефон тек дауыс деңгейін береді.', net:'Байланыс үзілді, қайта қосылудамыз…',
+    tap:'ЖЫЛДАМ БАС!', fixMic:'Микрофонды қайта қосу', ready:'Сен ойындасың', readyHint:'Тексеру үшін айқайлап көр: шкала өсуі керек. Старт жақында, экранға қара.', readyTap:'Старт жақында, экранға қара. Сен батырманы басып жүресің.',
+    wait:'Жарыс жүріп жатыр', waitHint:'Сен келесі жарысқа қатысасың.', cd:'Дайындал', shout:'АЙҚАЙЛА!', press:'БАС!', place:'орын', of:'/', finish:'Мәре!', resHint:'Келесі жарыс экраннан басталады.',
+    needName:'Никнейміңді жаз.', needCode:'Экрандағы 4 санды жаз.', noroom:'Мұндай ойын жоқ. Экрандағы кодты тексер немесе QR-ды қайта сканерле.', full:'Барлық орын толы.', kicked:'Жүргізуші сені ойыннан шығарды. Қайта кіруге болады.',
+    micNo:'Микрофонға рұқсат жоқ. Браузер баптауынан рұқсат беріп, қайталап көр.', micApp:'Мұнда микрофон жұмыс істемейді. Сілтемені Safari немесе Chrome арқылы аш.', connecting:'Қосылудамыз…' }
+};
+const $ = id => document.getElementById(id);
+const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
+let lang = new URLSearchParams(location.search).get('l') === 'kk' || (navigator.language||'').startsWith('kk') ? 'kk' : 'ru';
+const t = k => T[lang][k];
+function applyLang(){ document.documentElement.lang = lang; document.title = t('title'); document.querySelectorAll('[data-i]').forEach(e => e.textContent = t(e.dataset.i)); if (me) render(); }
+
+let me = null, ws = null, wantOn = false, retry = 0, retryTimer = 0, useMic = true, live = null, cdTimer = 0;
+let room = (new URLSearchParams(location.search).get('r') || '').replace(/\D/g,'').slice(0,4);
+let car = Number(store.get('car') ?? Math.floor(Math.random()*VEHICLES.count)) || 0;
+$('codeBox').hidden = room.length === 4;
+$('name').value = store.get('name') || '';
+for (let i=0;i<VEHICLES.count;i++){
+  const b = document.createElement('button'); b.type='button'; b.setAttribute('aria-label', String(i+1));
+  const im = new Image(); im.alt=''; im.src = VEHICLES.url(i,'#e5261f'); b.append(im);
+  b.onclick = () => { car=i; store.set('car',i); mark(); }; $('cars').append(b);
+}
+const mark = () => [...$('cars').children].forEach((b,i)=>b.setAttribute('aria-pressed', i===car));
+mark();
+for (let i=0;i<14;i++){ const e=document.createElement('i'); e.style.height=(28+i*5.5)+'%'; $('meter').append(e); }
+const fail = k => { $('err').textContent = t(k); $('err').hidden = !k; };
+
+/* ---- Микрофон: считаем только громкость, звук телефон не покидает ---- */
+let ctx, analyser, stream, buf, floor = -50, peak = -14, smooth = -80, hist = [], level = 0, taps = 0;
+async function openMic(){
+  // AudioContext создаём сразу по нажатию, иначе iOS оставит его на паузе
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!navigator.mediaDevices?.getUserMedia || !AC) throw Object.assign(new Error('no mic api'), { key:'micApp' });
+  if (!ctx || ctx.state === 'closed') ctx = new AC();
+  ctx.resume();
+  stream?.getTracks().forEach(x => x.stop());
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false } }); }
+  catch (e) { throw Object.assign(e, { key:'micNo' }); }
+  await ctx.resume();
+  analyser = ctx.createAnalyser(); analyser.fftSize = 2048; buf = new Float32Array(2048);
+  ctx.createMediaStreamSource(stream).connect(analyser);
+  stream.getAudioTracks()[0].onended = () => micState();
+}
+const micOk = () => !!stream && stream.getAudioTracks()[0].readyState === 'live' && ctx.state === 'running';
+function micState(){ $('fixMic').hidden = !useMic || !me || micOk(); }
+function measure(){
+  if (!useMic){ taps *= .93; return level = Math.min(.7, taps); }
+  if (!analyser || !micOk()) return level = 0;
+  analyser.getFloatTimeDomainData(buf);
+  let s=0; for (const x of buf) s += x*x;
+  const db = Math.max(-80, 10*Math.log10(s/buf.length + 1e-9));
+  smooth += (db-smooth) * (db>smooth ? .6 : .3);
+  // До старта телефон сам подстраивается под фоновый шум и силу своего микрофона
+  if (me && me.phase !== 'race'){
+    hist.push(db); if (hist.length>120) hist.shift();
+    if (hist.length>20) floor = Math.max(-62, Math.min(-34, [...hist].sort((a,b)=>a-b)[hist.length>>2]));
+    if (smooth>peak) peak = smooth; else peak += (-14-peak)*.0005;
+  }
+  const lo = floor+9, hi = Math.max(lo+14, Math.max(-22, Math.min(-6, peak)));
+  return level = Math.max(0, Math.min(1, (smooth-lo)/(hi-lo)));
+}
+let lastSend = 0;
+setInterval(() => {
+  if (!me) return;
+  measure();
+  const n = Math.round(level*14);
+  [...$('meter').children].forEach((e,i)=>{ e.className = i<n ? (i>9?'on hot':'on') : ''; });
+  $('car').style.transform = level>.1 ? `translate(${(Math.random()-.5)*level*10}px,${(Math.random()-.5)*level*8}px) scale(${1+level*.12})` : '';
+  const now = Date.now();
+  if (ws?.readyState===1 && now-lastSend >= (me.phase==='race'?120:300)){ lastSend=now; ws.send(JSON.stringify({ t:'lv', v:+level.toFixed(3) })); }
+}, 50);
+setInterval(micState, 1000);
+$('tap').addEventListener('pointerdown', e => { e.preventDefault(); taps = Math.min(1, taps+.17); });
+
+/* ---- Сеть: у игры несколько ссылок, при отказе одной телефон сам берёт другую ---- */
+let links = [location.origin], li = 0;
+function setLinks(a){
+  const cur = links[li]; links = [...new Set([...a, location.origin])];
+  li = Math.max(0, links.indexOf(cur));
+}
+async function pickLink(){
+  const c = new AbortController(), t = setTimeout(()=>c.abort(), 4000);
+  try { const a = await (await fetch('/link',{ cache:'no-store', signal:c.signal })).json(); if (a.length){ setLinks(a); li=0; } } catch {}
+  clearTimeout(t);
+}
+function connect(){
+  clearTimeout(retryTimer);
+  const s = ws = new WebSocket(links[li%links.length].replace(/^http/,'ws')+'/ws');
+  let ok = false; const slow = setTimeout(() => { if (!ok){ s.close(); s.onclose?.(); } }, 8000);
+  s.onopen = () => s.send(JSON.stringify({ t:'join', room, token:store.get('token'), name:store.get('name'), car, mic:useMic }));
+  s.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if (m.t==='links') setLinks(m.urls);
+    else if (m.t==='you'){ ok=true; clearTimeout(slow); retry=0; $('net').hidden=true; store.set('token',m.token); me=m; lang=m.lang; live=null; if (m.phase==='countdown') me.goAt=Date.now()+m.goIn;
+      $('join').hidden=true; $('game').hidden=false; applyLang(); }
+    else if (m.t==='me'){ live=m; if (me?.phase==='race') render(); }
+    else if (m.t==='lang'){ lang=m.lang; applyLang(); }
+    else if (m.t==='err'){
+      // После перезапуска сервера комната появится через пару секунд, поэтому в игре продолжаем пробовать
+      if (me && m.e==='noroom' && retry<20) s.close(); else leave(m.e);
+    }
+    else if (m.t==='kicked') leave('kicked');
+  };
+  s.onclose = () => {
+    clearTimeout(slow); s.onclose = null;
+    if (!wantOn || ws!==s) return;
+    if (me) $('net').hidden=false;
+    if (!ok) li = (li+1)%links.length;
+    retryTimer = setTimeout(connect, Math.min(4000, 300*2**retry++) + Math.random()*700);
+  };
+}
+function leave(k){
+  wantOn=false; clearTimeout(retryTimer); ws?.close(); me=null; $('net').hidden=true;
+  $('game').hidden=true; $('join').hidden=false; document.body.className=''; $('go').disabled=false; $('go').textContent=t('join');
+  if (k==='noroom') $('codeBox').hidden=false, $('code').value=room;
+  fail(k);
+}
+async function enter(mic){
+  if (!$('codeBox').hidden) room = $('code').value.replace(/\D/g,'');
+  if (room.length!==4) return fail('needCode');
+  const name = $('name').value.trim(); if (!name){ $('name').focus(); return fail('needName'); }
+  store.set('name',name); $('err').hidden=true; useMic=mic; $('go').disabled=true; $('go').textContent=t('connecting');
+  try { if (mic) await openMic(); }
+  catch(e){ $('go').disabled=false; $('go').textContent=t('join'); $('noMic').hidden=false; return fail(e.key||'micNo'); }
+  $('tap').hidden=mic; $('meter').hidden=!mic; wantOn=true; retry=0; keepAwake(); await pickLink(); connect();
+}
+$('form').onsubmit = e => { e.preventDefault(); enter(true); };
+$('noMic').onclick = () => enter(false);
+$('fixMic').onclick = () => openMic().catch(()=>{}).finally(micState);
+
+async function keepAwake(){ try { await navigator.wakeLock?.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState!=='visible' || !me) return;
+  keepAwake(); ctx?.resume().catch(()=>{}).finally(micState);
+  if (ws?.readyState>1){ retry=0; connect(); }
+});
+
+/* ---- Экран игрока ---- */
+function render(){
+  clearTimeout(cdTimer);
+  $('who').textContent = me.name;
+  const src = VEHICLES.url(me.car, me.color); if ($('car').src!==src) $('car').src=src;
+  let s='', h='', pos=me.pos||0; const ph=me.phase;
+  if (ph!=='lobby' && !me.racing){ s=t('wait'); h=t('waitHint'); if (ph==='results'){ s=t('ready'); h=t('resHint'); } }
+  else if (ph==='lobby'){ s=t('ready'); h=t(useMic?'readyHint':'readyTap'); pos=0; }
+  else if (ph==='countdown'){ const n=Math.ceil((me.goAt-Date.now())/1000); s = n>3||n<1 ? t('cd') : String(n); cdTimer=setTimeout(render,120); }
+  else if (ph==='race'){
+    if (me.place){ s=`${t('finish')} ${me.place} ${t('place')}`; pos=1; }
+    else { s=t(useMic?'shout':'press'); if (live){ pos=live.pos; h=`${live.rank} ${t('place')} ${t('of')} ${live.total}`; } }
+  } else { s=`${me.place} ${t('place')}`; h=t('resHint'); }
+  $('status').textContent=s; $('hint').textContent=h; $('bar').style.width=pos*100+'%';
+  document.body.className = ph==='race' && me.racing && !me.place ? 'go' : '';
+  micState();
+}
+applyLang();
+</script>
+</body>
+</html>

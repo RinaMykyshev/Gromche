@@ -49,6 +49,7 @@ h1{font:900 calc(var(--u)*4.6)/1 var(--display);letter-spacing:-.045em}
 .tiny{gap:calc(var(--u)*.28)!important}
 .tiny .p{font-size:calc(var(--u)*.88);line-height:1.25;padding:0 calc(var(--u)*.3);border-radius:calc(var(--u)*.35)}
 .tiny .p b{height:3px;margin:0 0 2px}
+.huge .p{font-size:calc(var(--u)*.74)}
 .dense .p b{grid-column:1/-1;height:3px;margin-top:1px}
 #empty{font:800 calc(var(--u)*3)/1.2 var(--display);align-self:center;max-width:18ch;letter-spacing:-.02em}
 .opts{display:flex;flex-wrap:wrap;gap:calc(var(--u)*1) calc(var(--u)*1.5);align-items:end}
@@ -190,7 +191,7 @@ function render(){
     $('count').textContent=`${t('players')}: ${n}`+(n?`, ${mic} ${t('withMic')}`:'');
     $('test').textContent=t(st.bots?'botsOff':'botsOn');
     $('start').disabled=!st.players.some(p=>p.on);
-    const g=$('grid'); g.replaceChildren(); g.style.setProperty('--n', !n?1:n<=8?4:n<=20?5:n<=80?7:n<=120?9:n<=180?11:14); g.className=n>120?'tiny':n>42?'dense':'';
+    const g=$('grid'); g.replaceChildren(); g.style.setProperty('--n', !n?1:n<=8?4:n<=20?5:n<=80?7:n<=120?9:n<=180?11:n<=252?14:17); g.className=n>252?'tiny huge':n>120?'tiny':n>42?'dense':'';
     if(!n){ g.append(el('div','',t('empty'))); g.firstChild.id='empty'; }
     for(const p of st.players){
       const d=el('button','p'+(p.on?'':' off')); d.title=t('kick'); d.setAttribute('aria-label',`${p.name}. ${t('kick')}`); d.onclick=()=>{ if(confirm(`${t('kick')}: ${p.name}?`)) send({t:'kick',id:p.id}); };

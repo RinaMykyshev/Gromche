@@ -11,8 +11,8 @@ const PORT = process.env.PORT || 3000;
 // Заполняется программой-запускалкой (launcher.js): публичная ссылка для QR
 const link = { managed: false, state: 'wait', urls: [], sure: [] };
 let readAsset = null, onLoadTest = null, turn = 0;
-const VERSION = '6';
-const MAX_PLAYERS = 300;  // рассчитано на 250 человек, остальное запас
+const VERSION = '7';
+const MAX_PLAYERS = 400;  // рассчитано на 300 человек, остальное запас
 const TRACK = { short: 14, mid: 24, long: 40 };       // секунд до финиша при максимальном крике
 const SENS = { high: 0.7, normal: 1, low: 1.6 };      // степень: меньше = легче ехать
 const GRACE = 12;                                     // секунд на доезд после первого финиша

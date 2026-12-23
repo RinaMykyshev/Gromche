@@ -56,12 +56,13 @@ h1{font:900 calc(var(--u)*4.6)/1 var(--display);letter-spacing:-.045em}
 .opts fieldset{border:0;padding:0}
 .opts legend{padding:0;margin-bottom:calc(var(--u)*.4);font-weight:600}
 .seg{display:flex;border:2px solid var(--line);border-radius:calc(var(--u)*.8);overflow:hidden}
-.seg button{border:0;background:none;white-space:nowrap;padding:calc(var(--u)*.6) calc(var(--u)*.85);font-weight:600}
+.seg button{border:0;background:none;white-space:nowrap;padding:calc(var(--u)*.6) calc(var(--u)*.7);font-weight:600}
 .seg button[aria-pressed=true]{background:var(--sun);color:var(--ink)}
 .warn{background:var(--red);color:#fff;padding:calc(var(--u)*.7) calc(var(--u)*1);border-radius:calc(var(--u)*.8);font-weight:600;font-size:calc(var(--u)*1.15)}
 /* гонка */
 #race{padding:calc(var(--u)*1.2) 0 calc(var(--u)*1.4) calc(var(--u)*1.4);display:grid;grid-template-columns:calc(var(--u)*22) 1fr;grid-template-rows:auto minmax(0,1fr);gap:calc(var(--u)*1) calc(var(--u)*1)}
-.hud{grid-column:1/-1;display:flex;align-items:center;gap:calc(var(--u)*2.4);padding-right:calc(var(--u)*1.4)}
+.hud>*{white-space:nowrap}
+.hud{grid-column:1/-1;display:flex;align-items:center;gap:calc(var(--u)*1.7);padding-right:calc(var(--u)*1.4)}
 .hud strong{font:900 calc(var(--u)*3)/1.1 var(--display);letter-spacing:-.04em;color:#ff8fcb;min-width:calc(var(--u)*20.6)}
 #clock{font:900 calc(var(--u)*3.4)/1 var(--display);font-variant-numeric:tabular-nums}
 #left{font-weight:600;font-size:calc(var(--u)*1.5);}
@@ -93,11 +94,13 @@ h1{font:900 calc(var(--u)*4.6)/1 var(--display);letter-spacing:-.045em}
 #all li{display:grid;grid-template-columns:2.4em 1fr auto;gap:.5em;padding:calc(var(--u)*.6) 0;border-bottom:1px solid #ffffff2e;font-variant-numeric:tabular-nums}
 #all li span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acts{grid-column:1/-1;display:flex;gap:calc(var(--u)*1.2)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
 #net{position:fixed;inset:0 0 auto;background:var(--red);color:#fff;text-align:center;padding:10px;font-weight:600;z-index:9}
 </style>
 </head>
 <body>
 <div id="net" hidden></div>
+<canvas id="fx" aria-hidden="true"></canvas>
 <section id="lobby">
   <div class="join">
     <h1 data-i="title"></h1>
@@ -111,13 +114,14 @@ h1{font:900 calc(var(--u)*4.6)/1 var(--display);letter-spacing:-.045em}
     <div class="opts">
       <fieldset><legend data-i="track"></legend><div class="seg" data-set="track"><button data-v="short" data-i="short"></button><button data-v="mid" data-i="mid"></button><button data-v="long" data-i="long"></button></div></fieldset>
       <fieldset><legend data-i="sens"></legend><div class="seg" data-set="sens"><button data-v="high" data-i="high"></button><button data-v="normal" data-i="normal"></button><button data-v="low" data-i="low"></button></div></fieldset>
+      <fieldset><legend data-i="sound"></legend><div class="seg" id="snd"><button data-v="0" data-i="off"></button><button data-v="0.4" data-i="soft"></button><button data-v="0.9" data-i="loud"></button></div></fieldset>
       <fieldset id="testBox" hidden><legend data-i="test"></legend><button class="ghost" id="test"></button></fieldset>
       <div class="warn" id="local" data-i="local" hidden></div>
     </div>
   </div>
 </section>
 <section id="race" hidden>
-  <div class="hud"><strong data-i="title"></strong><div id="clock">0:00</div><div id="left"></div><div id="shown"></div><button class="ghost" id="stop" data-i="stop"></button></div>
+  <div class="hud"><strong data-i="title"></strong><div id="clock">0:00</div><div id="left"></div><div id="shown"></div><button class="ghost" id="mute"></button><button class="ghost" id="stop" data-i="stop"></button></div>
   <div class="board"><h2 data-i="leaders"></h2><ol id="lead"></ol></div>
   <canvas id="track"></canvas>
   <div id="cd" hidden></div>
@@ -128,16 +132,17 @@ h1{font:900 calc(var(--u)*4.6)/1 var(--display);letter-spacing:-.045em}
   <div class="acts"><button class="btn red" id="again" data-i="again"></button><button class="btn" id="back" data-i="back"></button></div>
 </section>
 <script src="/vehicles.js"></script>
+<script src="/audio.js"></script>
 <script>
 const T = {
   ru:{ title:'Громче!', scan:'Наведи камеру, введи никнейм и кричи. Подойдёт любой Wi‑Fi или мобильный интернет.', codeIs:'Код игры', players:'Игроки', withMic:'с микрофоном', full:'На весь экран', start:'Старт',
     empty:'Ждём первого крикуна', track:'Длина трассы', short:'Короткая', mid:'Средняя', long:'Длинная', sens:'Как легко ехать', high:'Легко', normal:'Обычно', low:'Только ор',
-    unsure:'Не проверена: попробуй с телефона', ver:'Версия', shown:(a,b)=>`Показаны первые ${a} из ${b}`, test:'Проверка', botsOn:'250 ботов', botsOff:'Убрать ботов', leaders:'Лидеры', stop:'Закончить гонку', again:'Ещё гонка', back:'В лобби', go:'КРИЧИ!', left:'До конца', s:'с', kick:'Убрать игрока', net:'Связь с сервером пропала, подключаемся…', replaced:'Игра открыта в другой вкладке. Обнови страницу, чтобы вернуть её сюда.',
+    sound:'Музыка и звуки', off:'Выкл', soft:'Тихо', loud:'Громко', sndOn:'Звук: вкл', sndOff:'Звук: выкл', unsure:'Не проверена: попробуй с телефона', ver:'Версия', shown:(a,b)=>`Показаны первые ${a} из ${b}`, test:'Проверка', botsOn:'250 ботов', botsOff:'Убрать ботов', leaders:'Лидеры', stop:'Закончить гонку', again:'Ещё гонка', back:'В лобби', go:'КРИЧИ!', left:'До конца', s:'с', kick:'Убрать игрока', net:'Связь с сервером пропала, подключаемся…', replaced:'Игра открыта в другой вкладке. Обнови страницу, чтобы вернуть её сюда.',
     other:'Не открывается? Другой QR', linkWait:'Создаём и проверяем ссылку для телефонов. Обычно это занимает до минуты.', linkErr:'Не получается создать ссылку. Проверь интернет на этом компьютере, программа пробует снова сама.',
     local:'Локальный адрес: телефоны из других сетей не подключатся. Открой экран по публичной https‑ссылке.' },
   kk:{ title:'Айқайла!', scan:'Камераны бағытта, никнейміңді жазып, айқайла. Кез келген Wi‑Fi немесе мобильді интернет жарайды.', codeIs:'Ойын коды', players:'Ойыншылар', withMic:'микрофонмен', full:'Толық экран', start:'Бастау',
     empty:'Алғашқы ойыншыны күтіп тұрмыз', track:'Трасса ұзындығы', short:'Қысқа', mid:'Орташа', long:'Ұзын', sens:'Жүру қиындығы', high:'Оңай', normal:'Қалыпты', low:'Тек айқай',
-    unsure:'Тексерілмеді: телефоннан ашып көр', ver:'Нұсқа', shown:(a,b)=>`${b} ойыншының алғашқы ${a}-і көрсетілуде`, test:'Тексеру', botsOn:'250 бот', botsOff:'Боттарсыз', leaders:'Көшбасшылар', stop:'Жарысты аяқтау', again:'Тағы бір жарыс', back:'Лоббиге', go:'АЙҚАЙЛА!', left:'Соңына дейін', s:'с', kick:'Ойыншыны шығару', net:'Сервермен байланыс үзілді, қайта қосылудамыз…', replaced:'Ойын басқа бетте ашылды. Осында қайтару үшін бетті жаңарт.',
+    sound:'Музыка мен дыбыс', off:'Өшіру', soft:'Ақырын', loud:'Қатты', sndOn:'Дыбыс: қосулы', sndOff:'Дыбыс: өшірулі', unsure:'Тексерілмеді: телефоннан ашып көр', ver:'Нұсқа', shown:(a,b)=>`${b} ойыншының алғашқы ${a}-і көрсетілуде`, test:'Тексеру', botsOn:'250 бот', botsOff:'Боттарсыз', leaders:'Көшбасшылар', stop:'Жарысты аяқтау', again:'Тағы бір жарыс', back:'Лоббиге', go:'АЙҚАЙЛА!', left:'Соңына дейін', s:'с', kick:'Ойыншыны шығару', net:'Сервермен байланыс үзілді, қайта қосылудамыз…', replaced:'Ойын басқа бетте ашылды. Осында қайтару үшін бетті жаңарт.',
     other:'Ашылмай ма? Басқа QR', linkWait:'Телефондарға арналған сілтеме жасалып, тексерілуде. Әдетте бір минутқа дейін.', linkErr:'Сілтеме жасалмады. Осы компьютердегі интернетті тексер, бағдарлама өзі қайталап көреді.',
     local:'Жергілікті мекенжай: басқа желідегі телефондар қосыла алмайды. Экранды жария https сілтемесі арқылы аш.' }
 };
@@ -157,7 +162,7 @@ function showLink(l){
   $('addr').textContent = ok ? (pick?pick.replace('https://',''):location.host)+'/play' : '';
 }
 
-function applyLang(){ document.documentElement.lang=lang; document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i)); $('lang').textContent=lang==='ru'?'Қазақша':'Русский'; if(link) showLink(link); if(st) render(); }
+function applyLang(){ document.documentElement.lang=lang; document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i)); $('lang').textContent=lang==='ru'?'Қазақша':'Русский'; showVol(); if(link) showLink(link); if(st) render(); }
 
 function connect(){
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
@@ -166,12 +171,19 @@ function connect(){
     const m=JSON.parse(ev.data);
     if(m.t==='hosted'){ code=m.code; store.set('hcode',m.code); store.set('hkey',m.key); $('codeTxt').textContent=code; showLink(m.link); $('testBox').hidden=!m.canTest; $('ver').textContent=`${t('ver')} ${m.version}`; }
     else if(m.t==='link') showLink(m.link);
-    else if(m.t==='room'){ st=m; if(m.phase==='countdown') goAt=performance.now()+m.goIn; sync(); render(); }
+    else if(m.t==='room'){ const was=st; st=m; moved(was,m); if(m.phase==='countdown') goAt=performance.now()+m.goIn; sync(); render(); }
     else if(m.t==='tick'){ elapsed=m.e; left=m.left; for(const [id,pos,lv] of m.p){ const c=cars.get(id); if(c){ c.to=pos; c.lv=lv; } } if(st?.phase==='lobby') levels(); }
-    else if(m.t==='fin'){ const c=cars.get(m.id); if(c) c.place=m.place; if(m.place<=3) beep([660,880,990][3-m.place],.25); }
+    else if(m.t==='fin'){ const c=cars.get(m.id); if(c) c.place=m.place; if(m.place<=3){ sfx('finish'); const r=$('track').getBoundingClientRect(), k=lanes.indexOf(c), y=r.top+r.height*(k<0?.5:(k+.5)/lanes.length); burst(r.right-30,y,m.place===1?1.2:.8); if(m.place===1) burst(r.right-innerWidth*.12,y*.6,1); } }
     else if(m.t==='replaced'){ dead=true; $('net').textContent=t('replaced'); $('net').hidden=false; }
   };
   ws.onclose=()=>{ if(dead) return; $('net').textContent=t('net'); $('net').hidden=false; setTimeout(connect,Math.min(4000,500*2**retry++)); };
+}
+// Звуки и салют при смене этапа игры
+function moved(a,b){
+  if(b.phase==='lobby'&&b.players.length>heard&&a) sfx('join'); heard=b.players.length;
+  if(a?.phase===b.phase) return; tune();
+  if(b.phase==='results'&&a&&b.results?.[0]?.pct>0){ sfx('win'); salute(b.results[0].time?9:4); confetti(140); }
+  if(a?.phase==='results') fxStop();
 }
 function sync(){
   const seen=new Set();
@@ -185,7 +197,7 @@ const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 function render(){
   const ph=st.phase;
   $('lobby').hidden=ph!=='lobby'; $('race').hidden=!(ph==='race'||ph==='countdown'); $('results').hidden=ph!=='results';
-  document.querySelectorAll('.seg').forEach(s=>s.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',st[s.dataset.set]===b.dataset.v)));
+  document.querySelectorAll('.seg[data-set]').forEach(s=>s.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',st[s.dataset.set]===b.dataset.v)));
   if(ph==='lobby'){
     const n=st.players.length, mic=st.players.filter(p=>p.mic).length;
     $('count').textContent=`${t('players')}: ${n}`+(n?`, ${mic} ${t('withMic')}`:'');
@@ -220,7 +232,7 @@ function sprite(c,w,h){
 const cv=$('track'), g=cv.getContext('2d');
 const stars=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),d:Math.random()}));
 // На трассе только первые: у каждого своя полоса, выбывшего из лидеров сменяет обогнавший
-let lanes=[], lanesAt=0;
+let lanes=[], lanesAt=0, ahead=null;
 function pickLanes(all,rank,max,now){
   if(all.length<=max) return lanes=all;
   const place=new Map(rank.map((c,i)=>[c,i])); lanes=lanes.filter(c=>place.has(c)).slice(0,max);
@@ -255,7 +267,7 @@ function frame(now){
   g.fillStyle='#8f9bff80'; for(const k of [.25,.5,.75]) g.fillRect(x0+(x1-x0)*k,top,2,area);
   g.fillStyle='#e6e9ff'; g.fillRect(x0,top,3,area);
   for(let r=0;r*q<area-1;r++) for(let c=0;c<2;c++){ g.fillStyle=(r+c)&1?'#0b0e43':'#fff'; g.fillRect(x1+c*q,top+r*q,q+.5,q+.5); }
-  const fs=Math.max(13,Math.min(24,lane*.46)); g.font=`700 ${fs}px "Golos Text Variable",sans-serif`; g.textBaseline='middle';
+  const fs=Math.max(13,Math.min(H*.042,lane*.46)); g.font=`700 ${fs}px "Golos Text Variable",sans-serif`; g.textBaseline='middle';
   const labels=[];
   list.forEach((c,i)=>{
     c.x+=(c.to-c.x)*Math.min(1,dt*9);
@@ -277,18 +289,53 @@ function frame(now){
   // табло
   if(now-boardAt>250){ boardAt=now;
     $('shown').textContent=n<all.length?t('shown')(n,all.length):'';
-    $('clock').textContent=fmt(st.phase==='race'?elapsed:0); $('left').textContent=st.phase==='race'&&left!=null?`${t('left')}: ${Math.ceil(left)} ${t('s')}`:'';
+    $('clock').textContent=fmt(st.phase==='race'?elapsed:0); if(st.phase==='race'){ snd?.engine(all.length?Math.min(1,all.reduce((q,c)=>q+(c.place?0:c.lv),0)/all.length*1.4):0); if(elapsed>2&&rank[0]&&!rank[0].place&&rank[0].to>.02&&rank[0]!==ahead){ if(ahead) sfx('leader'); ahead=rank[0]; } } else ahead=null;
+    $('left').textContent=st.phase==='race'&&left!=null?`${t('left')}: ${Math.ceil(left)} ${t('s')}`:'';
     const row=$('lead').firstElementChild?.offsetHeight||30, fit=Math.max(5,Math.min(20,Math.floor(($('lead').clientHeight-8)/row)));
     $('lead').replaceChildren(...rank.slice(0,fit).map((c,i)=>{ const li=el('li',c.place?'fin':''); li.append(el('span','',i+1),el('span','',c.name),el('span','',Math.round(c.to*100)+'%')); return li; })); }
   // отсчёт
   const cd=$('cd'); let s='';
   if(st.phase==='countdown'){ const k=Math.ceil((goAt-now)/1000); s=k>3?'':String(Math.max(1,k)); } else if(elapsed<1.3) s=t('go');
-  if(s!==cdShown){ if(s) beep(s.length>1?880:440,s.length>1?.5:.15); cdShown=s; cd.textContent=s; cd.className=s.length>1?'word':''; cd.hidden=!s; }
+  if(s!==cdShown){ if(s) sfx(s.length>1?'go':'count'); cdShown=s; cd.textContent=s; cd.className=s.length>1?'word':''; cd.hidden=!s; }
 }
 requestAnimationFrame(frame);
 
-let ac; function beep(f,d){ if(!ac) return; const o=ac.createOscillator(), v=ac.createGain(); o.type='square'; o.frequency.value=f; v.gain.setValueAtTime(.12,ac.currentTime); v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d); o.connect(v).connect(ac.destination); o.start(); o.stop(ac.currentTime+d); }
-addEventListener('pointerdown',()=>{ ac=ac||new AudioContext(); ac.resume(); });
+/* ---- Звук: браузер разрешает его только после первого нажатия ---- */
+let snd=null, vol=store.get('vol')??'0.9', heard=0;
+function wake(){ if(!snd){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return; snd=GameSound(new AC()); snd.volume(0); setInterval(()=>snd.run(snd.ctx.currentTime+.25),60); } snd.ctx.resume(); tune(); snd.volume(+vol); }
+const sfx=(n,...a)=>{ if(snd?.ctx.state==='running'&&+vol) snd.play[n](...a); };
+function tune(){ if(!snd||!st) return; const ph=st.phase; snd.music(!+vol?null:ph==='race'?'race':'lobby'); snd.duck(ph==='countdown'); if(ph!=='race') snd.engine(0); }
+function setVol(v){ vol=v; store.set('vol',v); wake(); showVol(); }
+function showVol(){ document.querySelectorAll('#snd button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vol)); $('mute').textContent=t(+vol?'sndOn':'sndOff'); }
+addEventListener('pointerdown',wake); addEventListener('keydown',wake);
+
+/* ---- Салют и конфетти ---- */
+const fc=$('fx'), f=fc.getContext('2d'), calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let bits=[], shows=[], fxOn=false, fxT=0;
+const HUES=['#ffd84a','#ff5fae','#5cd6ff','#8dff9e','#ffffff','#ff9a3d'];
+function burst(x,y,big=1){
+  sfx('boom'); const c=HUES[Math.random()*HUES.length|0], c2=HUES[Math.random()*HUES.length|0], N=calm?14:Math.round(95*big);
+  if(bits.length<1400) for(let i=0;i<N;i++){ const a=Math.random()*6.283, v=(.35+Math.random()*.65)*innerHeight*.42*big; bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,d:.55+Math.random()*.4,c:i%3?c:c2,r:2.5+Math.random()*3}); }
+  fxGo();
+}
+function confetti(n){ if(!calm) for(let i=0;i<n;i++) bits.push({k:1,x:Math.random()*innerWidth,y:-20-Math.random()*innerHeight*.6,vx:(Math.random()-.5)*80,vy:120+Math.random()*160,l:1,d:.16,c:HUES[i%6],r:5+Math.random()*6,a:Math.random()*6,s:(Math.random()-.5)*9}); fxGo(); }
+function salute(sec){ const e=performance.now()+sec*1000; shows=[{e,n:0}]; fxGo(); }
+function fxGo(){ if(!fxOn){ fxOn=true; fxT=performance.now(); requestAnimationFrame(fxFrame); } }
+function fxStop(){ shows=[]; bits=[]; }
+function fxFrame(now){
+  const dt=Math.min(.05,(now-fxT)/1000); fxT=now; const W=innerWidth,H=innerHeight;
+  if(fc.width!==W||fc.height!==H){ fc.width=W; fc.height=H; }
+  shows=shows.filter(s=>{ if(now>s.n){ s.n=now+(calm?1200:260+Math.random()*420); burst(W*(.12+Math.random()*.76),H*(.12+Math.random()*.4),.7+Math.random()*.5); } return now<s.e; });
+  f.clearRect(0,0,W,H);
+  bits=bits.filter(b=>{ b.l-=dt*b.d; if(b.l<=0||b.y>H+30) return false;
+    if(b.k){ b.vx+=Math.sin(now/300+b.a)*4; b.a+=b.s*dt; } else { const q=Math.exp(-1.9*dt); b.vx*=q; b.vy=b.vy*q+H*.16*dt; }
+    b.x+=b.vx*dt; b.y+=b.vy*dt; f.globalAlpha=Math.min(1,b.l*1.6); f.fillStyle=b.c;
+    if(b.k){ f.save(); f.translate(b.x,b.y); f.rotate(b.a); f.fillRect(-b.r/2,-b.r*.3,b.r,b.r*.6*Math.abs(Math.cos(b.a*2))+1); f.restore(); }
+    else { f.strokeStyle=b.c; f.lineWidth=b.r; f.beginPath(); f.moveTo(b.x,b.y); f.lineTo(b.x-b.vx*.07,b.y-b.vy*.07); f.stroke(); }
+    return true; });
+  f.globalAlpha=1;
+  if(bits.length||shows.length) requestAnimationFrame(fxFrame); else { f.clearRect(0,0,W,H); fxOn=false; }
+}
 
 $('start').onclick=$('again').onclick=()=>send({t:'start'});
 $('back').onclick=()=>send({t:'lobby'}); $('stop').onclick=()=>send({t:'stop'});
@@ -296,7 +343,9 @@ $('lang').onclick=()=>{ lang=lang==='ru'?'kk':'ru'; store.set('hlang',lang); sen
 $('other').onclick=()=>{ pick=link.urls[(link.urls.indexOf(pick)+1)%link.urls.length]; showLink(link); };
 $('test').onclick=()=>send({t:'bots',on:!st.bots});
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
-document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ const k=b.closest('.seg').dataset.set; store.set(k,b.dataset.v); send({t:'set',[k]:b.dataset.v}); });
+document.querySelectorAll('#snd button').forEach(b=>b.onclick=()=>setVol(b.dataset.v));
+$('mute').onclick=()=>setVol(+vol?'0':'0.9');
+document.querySelectorAll('.seg[data-set] button').forEach(b=>b.onclick=()=>{ const k=b.closest('.seg').dataset.set; store.set(k,b.dataset.v); send({t:'set',[k]:b.dataset.v}); });
 // Чтобы бесплатный хостинг не уснул, пока экран открыт
 setInterval(()=>fetch('/health').catch(()=>{}),4*60*1000);
 navigator.wakeLock?.request('screen').catch(()=>{});

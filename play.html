@@ -43,10 +43,12 @@ label{display:grid;gap:6px;font-weight:600}
 #tap{height:150px;font-size:30px;background:var(--red);touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #net{position:fixed;inset:0 0 auto;background:var(--ink);color:#fff;text-align:center;padding:calc(8px + env(safe-area-inset-top)) 8px 8px;font-size:15px;z-index:5}
 body.go{background:#fff}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 </style>
 </head>
 <body>
 <div id="net" hidden data-i="net"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
 <main id="join">
   <h1 data-i="title"></h1>
   <p data-i="intro"></p>
@@ -173,7 +175,7 @@ function connect(){
   s.onmessage = ev => {
     const m = JSON.parse(ev.data);
     if (m.t==='links') setLinks(m.urls);
-    else if (m.t==='you'){ ok=true; clearTimeout(slow); retry=0; $('net').hidden=true; store.set('token',m.token); me=m; lang=m.lang; live=null; if (m.phase==='countdown') me.goAt=Date.now()+m.goIn;
+    else if (m.t==='you'){ ok=true; clearTimeout(slow); retry=0; $('net').hidden=true; store.set('token',m.token); me=m; lang=m.lang; live=null; cheer(m); if (m.phase==='countdown') me.goAt=Date.now()+m.goIn;
       $('join').hidden=true; $('game').hidden=false; applyLang(); }
     else if (m.t==='me'){ live=m; if (me?.phase==='race') render(); }
     else if (m.t==='lang'){ lang=m.lang; applyLang(); }
@@ -190,6 +192,22 @@ function connect(){
     if (!ok) li = (li+1)%links.length;
     retryTimer = setTimeout(connect, Math.min(4000, 300*2**retry++) + Math.random()*700);
   };
+}
+// Конфетти и вибрация на финише. Без звука: он попал бы в микрофон
+let cheered = false;
+function cheer(m){
+  if (m.phase==='lobby' || m.phase==='countdown') cheered = false;
+  if (m.phase==='race' && !m.place) { try { navigator.vibrate?.(200); } catch {} }
+  if (!m.racing || !m.place || cheered) return;
+  cheered = true; if (m.pos < 1) return;
+  try { navigator.vibrate?.([80,60,80,60,250]); } catch {}
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = $('fx'), g = c.getContext('2d'), W = c.width = innerWidth, H = c.height = innerHeight, C = ['#e5261f','#1f7ae0','#12a150','#ff8a00','#8b3fd9','#15161a'];
+  const P = Array.from({ length: m.place<=3?150:70 }, (_,i) => ({ x:W/2, y:H*.45, vx:(Math.random()-.5)*W*2.2, vy:-Math.random()*H*1.1, a:Math.random()*6, s:(Math.random()-.5)*12, r:6+Math.random()*7, c:C[i%6] }));
+  let last = performance.now(); const end = last+3200;
+  (function f(now){ const dt=Math.max(0,Math.min(.05,(now-last)/1000)); last=now; g.clearRect(0,0,W,H); if (now>end) return;
+    for (const p of P){ p.vx*=Math.exp(-1.4*dt); p.vy+=H*1.1*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.a+=p.s*dt; g.save(); g.translate(p.x,p.y); g.rotate(p.a); g.fillStyle=p.c; g.fillRect(-p.r/2,-p.r/4,p.r,p.r/2); g.restore(); }
+    requestAnimationFrame(f); })(last);
 }
 function leave(k){
   wantOn=false; clearTimeout(retryTimer); ws?.close(); me=null; $('net').hidden=true;

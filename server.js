@@ -11,7 +11,7 @@ const PORT = process.env.PORT || 3000;
 // Заполняется программой-запускалкой (launcher.js): публичная ссылка для QR
 const link = { managed: false, state: 'wait', urls: [], sure: [] };
 let readAsset = null, onLoadTest = null, turn = 0;
-const VERSION = '7';
+const VERSION = '8';
 const MAX_PLAYERS = 400;  // рассчитано на 300 человек, остальное запас
 const TRACK = { short: 14, mid: 24, long: 40 };       // секунд до финиша при максимальном крике
 const SENS = { high: 0.7, normal: 1, low: 1.6 };      // степень: меньше = легче ехать
@@ -20,7 +20,7 @@ const COUNTDOWN = 4000;
 const COLORS = ['#e5261f', '#1f7ae0', '#12a150', '#ff8a00', '#8b3fd9', '#00a7b5', '#e0408f', '#7a8a00'];
 
 /* ---------- HTTP ---------- */
-const PAGES = { '/': 'host.html', '/play': 'play.html', '/vehicles.js': 'vehicles.js' };
+const PAGES = { '/': 'host.html', '/play': 'play.html', '/vehicles.js': 'vehicles.js', '/audio.js': 'audio.js' };
 const FONTS = { unbounded: 'unbounded', golos: 'golos-text' };
 const fontFile = (font, f) => path.join(__dirname, 'node_modules', '@fontsource-variable', FONTS[font], f);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.woff2': 'font/woff2' };

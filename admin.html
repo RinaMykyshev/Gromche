@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Громче! Ссылки для клиентов</title>
+<link rel="stylesheet" href="/fonts/unbounded/index.css">
+<link rel="stylesheet" href="/fonts/golos/index.css">
+<style>
+:root{--ink:#15161a;--panel:#1a2078;--line:#5560d8;--sun:#ffd84a;--display:'Unbounded Variable',system-ui,sans-serif;--body:'Golos Text Variable',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{min-height:100dvh;background:#12155a;color:#fff;font:500 17px/1.45 var(--body)}
+main{max-width:640px;margin:auto;padding:28px 16px 48px;display:grid;gap:22px}
+h1{font:900 clamp(26px,7vw,38px)/1.1 var(--display);letter-spacing:-.03em}h2{font:800 20px/1.2 var(--display)}
+form{display:grid;gap:14px}label{display:grid;gap:6px;font-weight:600}
+input,select,button{font:inherit;min-height:50px;border-radius:12px;border:2px solid var(--line);padding:0 14px}
+input,select{background:#fff;color:var(--ink);width:100%}
+button{background:none;color:#fff;font-weight:600;cursor:pointer}
+button.main{background:#f0379b;border-color:#f0379b;font:800 17px/1.2 var(--display)}
+:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 130px}
+.link{overflow-wrap:anywhere;font-size:14px;color:#c9ceff}.old{opacity:.6}
+#msg{background:var(--sun);color:var(--ink);border-radius:12px;padding:12px 14px;font-weight:600}
+small{color:#c9ceff}
+</style>
+</head>
+<body>
+<main>
+  <h1>Ссылки для клиентов</h1>
+  <div id="msg" role="status" hidden></div>
+  <form id="login"><label>Пароль<input type="password" id="pw" autocomplete="current-password" required></label><button class="main">Войти</button></form>
+  <div id="app" hidden style="display:grid;gap:22px">
+    <form id="make" class="card">
+      <h2>Новая ссылка</h2>
+      <label>Клиент<input id="name" maxlength="40" placeholder="Например: Айдар, тамада" required></label>
+      <label>На сколько<select id="term"><option value="1">1 день</option><option value="3">3 дня</option><option value="30" selected>30 дней</option><option value="90">90 дней</option><option value="365">1 год</option></select></label>
+      <button class="main">Создать ссылку</button>
+    </form>
+    <div id="list" style="display:grid;gap:12px"></div>
+    <small>Список хранится только в этом браузере. Сами ссылки работают независимо от него.</small>
+  </div>
+</main>
+<script>
+const $=id=>document.getElementById(id); let pw='';
+const store={get(){try{return JSON.parse(localStorage.getItem('links'))||[]}catch{return[]}},set(v){try{localStorage.setItem('links',JSON.stringify(v))}catch{}}};
+const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};
+const ERR={password:'Неверный пароль.',wait:'Слишком много попыток. Подожди 10 минут.',off:'На сервере не задан ADMIN_PASSWORD.',bad:'Проверь имя и срок.'};
+async function api(o){let r;try{r=await(await fetch('/admin/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...o,password:pw})})).json()}catch{r={e:'net'}} if(r.e) say(ERR[r.e]||'Нет связи с сервером. Попробуй ещё раз.'); else say(''); return r}
+$('login').onsubmit=async e=>{e.preventDefault();pw=$('pw').value;const r=await api({check:1});if(r.ok){$('login').hidden=true;$('app').hidden=false;draw()}};
+$('make').onsubmit=async e=>{e.preventDefault();const r=await api({name:$('name').value,until:Date.now()+$('term').value*864e5});if(r.token){store.set([r,...store.get()]);$('name').value='';draw();say('Ссылка готова. Скопируй её и отправь клиенту.')}};
+const url=x=>location.origin+'/?k='+x.token, day=t=>new Date(t).toLocaleDateString('ru-RU');
+function draw(){const L=store.get();$('list').replaceChildren(...L.map(x=>{
+  const d=document.createElement('div'),h=document.createElement('strong'),s=document.createElement('small'),l=document.createElement('div'),r=document.createElement('div'),live=x.until>Date.now();
+  d.className='card'+(live?'':' old');h.textContent=x.name;s.textContent=(live?'Работает до ':'Закончилась ')+day(x.until)+'. Номер: '+x.id;l.className='link';l.textContent=url(x);r.className='row';
+  const b=(t,f)=>{const q=document.createElement('button');q.type='button';q.textContent=t;q.onclick=f;r.append(q)};
+  b('Скопировать',async()=>{try{await navigator.clipboard.writeText(url(x));say('Скопировано.')}catch{say('Не вышло скопировать. Выдели ссылку вручную.')}});
+  b('WhatsApp',()=>open('https://wa.me/?text='+encodeURIComponent('Игра «Громче!»\nОткройте эту ссылку на компьютере, подключённом к экрану:\n'+url(x)+'\nГости заходят по QR с экрана. Доступ до '+day(x.until)+'. Ссылку никому не пересылайте: по ней работает один экран.'),'_blank','noopener'));
+  b('Убрать из списка',()=>{if(confirm('Убрать из списка? Ссылка у клиента продолжит работать.')){store.set(store.get().filter(y=>y.id!==x.id));draw()}});
+  d.append(h,s,l,r);return d}))}
+</script>
+</body>
+</html>

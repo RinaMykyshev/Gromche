@@ -94,12 +94,16 @@ h1{font:900 calc(var(--u)*4.6)/1 var(--display);letter-spacing:-.045em}
 #all li{display:grid;grid-template-columns:2.4em 1fr auto;gap:.5em;padding:calc(var(--u)*.6) 0;border-bottom:1px solid #ffffff2e;font-variant-numeric:tabular-nums}
 #all li span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acts{grid-column:1/-1;display:flex;gap:calc(var(--u)*1.2)}
+#gate{position:fixed;inset:0;z-index:7;background:#12155a;display:grid;place-content:center;justify-items:center;gap:calc(var(--u)*2.4);text-align:center;padding:24px}
+#gate p{font-size:max(18px,calc(var(--u)*2));max-width:32ch}
+#gate a{text-decoration:none}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
 #net{position:fixed;inset:0 0 auto;background:var(--red);color:#fff;text-align:center;padding:10px;font-weight:600;z-index:9}
 </style>
 </head>
 <body>
 <div id="net" hidden></div>
+<div id="gate" hidden><h1 data-i="title"></h1><p id="gateText"></p><a class="btn red" id="gateLink" target="_blank" rel="noopener" data-i="ask" hidden></a></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <section id="lobby">
   <div class="join">
@@ -137,18 +141,18 @@ h1{font:900 calc(var(--u)*4.6)/1 var(--display);letter-spacing:-.045em}
 const T = {
   ru:{ title:'Громче!', scan:'Наведи камеру, введи никнейм и кричи. Подойдёт любой Wi‑Fi или мобильный интернет.', codeIs:'Код игры', players:'Игроки', withMic:'с микрофоном', full:'На весь экран', start:'Старт',
     empty:'Ждём первого крикуна', track:'Длина трассы', short:'Короткая', mid:'Средняя', long:'Длинная', sens:'Как легко ехать', high:'Легко', normal:'Обычно', low:'Только ор',
-    sound:'Музыка и звуки', off:'Выкл', soft:'Тихо', loud:'Громко', sndOn:'Звук: вкл', sndOff:'Звук: выкл', unsure:'Не проверена: попробуй с телефона', ver:'Версия', shown:(a,b)=>`Показаны первые ${a} из ${b}`, test:'Проверка', botsOn:'250 ботов', botsOff:'Убрать ботов', leaders:'Лидеры', stop:'Закончить гонку', again:'Ещё гонка', back:'В лобби', go:'КРИЧИ!', left:'До конца', s:'с', kick:'Убрать игрока', net:'Связь с сервером пропала, подключаемся…', replaced:'Игра открыта в другой вкладке. Обнови страницу, чтобы вернуть её сюда.',
+    ask:'Написать в WhatsApp', deny:{nokey:'Чтобы провести игру, нужна личная ссылка. Если она у тебя есть, открой её ещё раз.',expired:'Срок доступа закончился. Продли его и играй дальше.',revoked:'Эта ссылка отключена.',busy:'По этой ссылке игра уже открыта на другом экране. Закрой её там, и здесь она откроется сама.'}, sound:'Музыка и звуки', off:'Выкл', soft:'Тихо', loud:'Громко', sndOn:'Звук: вкл', sndOff:'Звук: выкл', unsure:'Не проверена: попробуй с телефона', ver:'Версия', shown:(a,b)=>`Показаны первые ${a} из ${b}`, test:'Проверка', botsOn:'250 ботов', botsOff:'Убрать ботов', leaders:'Лидеры', stop:'Закончить гонку', again:'Ещё гонка', back:'В лобби', go:'КРИЧИ!', left:'До конца', s:'с', kick:'Убрать игрока', net:'Связь с сервером пропала, подключаемся…', replaced:'Игра открыта в другой вкладке. Обнови страницу, чтобы вернуть её сюда.',
     other:'Не открывается? Другой QR', linkWait:'Создаём и проверяем ссылку для телефонов. Обычно это занимает до минуты.', linkErr:'Не получается создать ссылку. Проверь интернет на этом компьютере, программа пробует снова сама.',
     local:'Локальный адрес: телефоны из других сетей не подключатся. Открой экран по публичной https‑ссылке.' },
   kk:{ title:'Айқайла!', scan:'Камераны бағытта, никнейміңді жазып, айқайла. Кез келген Wi‑Fi немесе мобильді интернет жарайды.', codeIs:'Ойын коды', players:'Ойыншылар', withMic:'микрофонмен', full:'Толық экран', start:'Бастау',
     empty:'Алғашқы ойыншыны күтіп тұрмыз', track:'Трасса ұзындығы', short:'Қысқа', mid:'Орташа', long:'Ұзын', sens:'Жүру қиындығы', high:'Оңай', normal:'Қалыпты', low:'Тек айқай',
-    sound:'Музыка мен дыбыс', off:'Өшіру', soft:'Ақырын', loud:'Қатты', sndOn:'Дыбыс: қосулы', sndOff:'Дыбыс: өшірулі', unsure:'Тексерілмеді: телефоннан ашып көр', ver:'Нұсқа', shown:(a,b)=>`${b} ойыншының алғашқы ${a}-і көрсетілуде`, test:'Тексеру', botsOn:'250 бот', botsOff:'Боттарсыз', leaders:'Көшбасшылар', stop:'Жарысты аяқтау', again:'Тағы бір жарыс', back:'Лоббиге', go:'АЙҚАЙЛА!', left:'Соңына дейін', s:'с', kick:'Ойыншыны шығару', net:'Сервермен байланыс үзілді, қайта қосылудамыз…', replaced:'Ойын басқа бетте ашылды. Осында қайтару үшін бетті жаңарт.',
+    ask:'WhatsApp-қа жазу', deny:{nokey:'Ойынды өткізу үшін жеке сілтеме керек. Сілтемең болса, оны қайта аш.',expired:'Қолжетімділік мерзімі аяқталды. Оны ұзартып, ойнай бер.',revoked:'Бұл сілтеме өшірілген.',busy:'Осы сілтемемен ойын басқа экранда ашық. Оны сол жерде жап, сонда мұнда өзі ашылады.'}, sound:'Музыка мен дыбыс', off:'Өшіру', soft:'Ақырын', loud:'Қатты', sndOn:'Дыбыс: қосулы', sndOff:'Дыбыс: өшірулі', unsure:'Тексерілмеді: телефоннан ашып көр', ver:'Нұсқа', shown:(a,b)=>`${b} ойыншының алғашқы ${a}-і көрсетілуде`, test:'Тексеру', botsOn:'250 бот', botsOff:'Боттарсыз', leaders:'Көшбасшылар', stop:'Жарысты аяқтау', again:'Тағы бір жарыс', back:'Лоббиге', go:'АЙҚАЙЛА!', left:'Соңына дейін', s:'с', kick:'Ойыншыны шығару', net:'Сервермен байланыс үзілді, қайта қосылудамыз…', replaced:'Ойын басқа бетте ашылды. Осында қайтару үшін бетті жаңарт.',
     other:'Ашылмай ма? Басқа QR', linkWait:'Телефондарға арналған сілтеме жасалып, тексерілуде. Әдетте бір минутқа дейін.', linkErr:'Сілтеме жасалмады. Осы компьютердегі интернетті тексер, бағдарлама өзі қайталап көреді.',
     local:'Жергілікті мекенжай: басқа желідегі телефондар қосыла алмайды. Экранды жария https сілтемесі арқылы аш.' }
 };
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
-let lang=store.get('hlang')==='kk'?'kk':'ru', st=null, ws, code, cars=new Map(), retry=0, dead=false, goAt=0, elapsed=0, left=null, cdShown='', link=null, pick='';
+let lang=store.get('hlang')==='kk'?'kk':'ru', st=null, ws, code, cars=new Map(), retry=0, dead=false, goAt=0, elapsed=0, left=null, cdShown='', pass=store.get('pass'), link=null, pick='';
 const t=k=>T[lang][k];
 const send=m=>{ if(ws?.readyState===1) ws.send(JSON.stringify(m)); };
 function showLink(l){
@@ -164,16 +168,26 @@ function showLink(l){
 
 function applyLang(){ document.documentElement.lang=lang; document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i)); $('lang').textContent=lang==='ru'?'Қазақша':'Русский'; showVol(); if(link) showLink(link); if(st) render(); }
 
+// Личная ссылка: ключ запоминаем и убираем из адресной строки, чтобы гости не увидели его на экране
+{ const k=new URLSearchParams(location.search).get('k'); if(k){ store.set('pass',k); pass=k; history.replaceState(null,'','/'); } }
+let again=0;
+function deny(m){
+  $('gate').hidden=false; $('gateText').textContent=t('deny')[m.e]||t('deny').nokey; $('net').hidden=true;
+  $('gateLink').hidden=!m.contact; $('gateLink').href='https://wa.me/'+m.contact;
+  // Занято: другой экран мог только что закрыться, поэтому пробуем снова
+  if(m.e==='busy'&&!again) again=setTimeout(()=>{ again=0; dead=false; ws.close(); },8000); dead=m.e!=='busy';
+}
 function connect(){
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
-  ws.onopen=()=>{ retry=0; $('net').hidden=true; send({t:'host',code:store.get('hcode'),key:store.get('hkey')}); send({t:'set',lang,track:store.get('track'),sens:store.get('sens')}); };
+  ws.onopen=()=>{ retry=0; $('net').hidden=true; send({t:'host',k:pass,code:store.get('hcode'),key:store.get('hkey')}); send({t:'set',lang,track:store.get('track'),sens:store.get('sens')}); };
   ws.onmessage=ev=>{
     const m=JSON.parse(ev.data);
-    if(m.t==='hosted'){ code=m.code; store.set('hcode',m.code); store.set('hkey',m.key); $('codeTxt').textContent=code; showLink(m.link); $('testBox').hidden=!m.canTest; $('ver').textContent=`${t('ver')} ${m.version}`; }
+    if(m.t==='hosted'){ $('gate').hidden=true; code=m.code; store.set('hcode',m.code); store.set('hkey',m.key); $('codeTxt').textContent=code; showLink(m.link); $('testBox').hidden=!m.canTest; $('ver').textContent=`${t('ver')} ${m.version}`; }
     else if(m.t==='link') showLink(m.link);
     else if(m.t==='room'){ const was=st; st=m; moved(was,m); if(m.phase==='countdown') goAt=performance.now()+m.goIn; sync(); render(); }
     else if(m.t==='tick'){ elapsed=m.e; left=m.left; for(const [id,pos,lv] of m.p){ const c=cars.get(id); if(c){ c.to=pos; c.lv=lv; } } if(st?.phase==='lobby') levels(); }
     else if(m.t==='fin'){ const c=cars.get(m.id); if(c) c.place=m.place; if(m.place<=3){ sfx('finish'); const r=$('track').getBoundingClientRect(), k=lanes.indexOf(c), y=r.top+r.height*(k<0?.5:(k+.5)/lanes.length); burst(r.right-30,y,m.place===1?1.2:.8); if(m.place===1) burst(r.right-innerWidth*.12,y*.6,1); } }
+    else if(m.t==='denied') deny(m);
     else if(m.t==='replaced'){ dead=true; $('net').textContent=t('replaced'); $('net').hidden=false; }
   };
   ws.onclose=()=>{ if(dead) return; $('net').textContent=t('net'); $('net').hidden=false; setTimeout(connect,Math.min(4000,500*2**retry++)); };

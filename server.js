@@ -6,12 +6,13 @@ const zlib = require('zlib');
 const crypto = require('crypto');
 const QRCode = require('qrcode');
 const { WebSocketServer } = require('ws');
+const access = require('./access.js');
 
 const PORT = process.env.PORT || 3000;
 // Заполняется программой-запускалкой (launcher.js): публичная ссылка для QR
 const link = { managed: false, state: 'wait', urls: [], sure: [] };
 let readAsset = null, onLoadTest = null, turn = 0;
-const VERSION = '9';
+const VERSION = '10';
 const MAX_PLAYERS = 400;  // рассчитано на 300 человек, остальное запас
 const TRACK = { short: 14, mid: 24, long: 40 };       // секунд до финиша при максимальном крике
 const SENS = { high: 0.7, normal: 1, low: 1.6 };      // степень: меньше = легче ехать
@@ -55,6 +56,8 @@ const server = http.createServer(async (req, res) => {
   try { url = new URL(req.url, 'http://x'); } catch { res.writeHead(400); return res.end(); }
   const p = url.pathname.length > 1 ? url.pathname.replace(/\/$/, '') : url.pathname;
   if (p === '/health') { res.writeHead(200); return res.end('gromche ' + VERSION); }
+  if (p === '/admin/api') return access.handle(req, res);
+  if (p === '/admin') return sendFile(res, path.join(__dirname, 'admin.html'), 'no-store', 'admin.html');
   if (p === '/link') {
     // Каждому следующему телефону другой порядок ссылок, чтобы нагрузка делилась поровну
     const urls = link.sure.length ? link.sure : link.urls;
@@ -236,14 +239,18 @@ wss.on('connection', (ws, req) => {
 
     if (!room) {
       if (m.t === 'host') {
+        const pass = access.check(m.k);
+        if (!pass.ok) return send(ws, { t: 'denied', e: pass.e, contact: access.contact });
+        // Одна ссылка - один экран одновременно. Обновить страницу в том же браузере можно всегда
+        if (pass.id) for (const r of rooms.values()) if (r.pass === pass.id && r.host && r.host.readyState === 1 && r.key !== m.key) return send(ws, { t: 'denied', e: 'busy', contact: access.contact });
         const code = /^\d{4}$/.test(m.code) ? m.code : null, key = /^[0-9a-f]{24}$/.test(m.key) ? m.key : null;
         const old = code && rooms.get(code);
         // После перезапуска сервера экран восстанавливает ту же комнату с тем же QR
         room = old && old.key === key ? old : createRoom(code && key ? code : null, key);
-        isHost = true;
+        isHost = true; room.pass = pass.id;
         if (room.host && room.host !== ws) { send(room.host, { t: 'replaced' }); room.host.close(); }
         room.host = ws;
-        send(ws, { t: 'hosted', code: room.code, key: room.key, link, version: VERSION, canTest: local && !!onLoadTest });
+        send(ws, { t: 'hosted', code: room.code, key: room.key, link, version: VERSION, until: pass.until, canTest: local && !!onLoadTest });
         send(ws, roomMsg(room));
       } else if (m.t === 'join') {
         const r = rooms.get(String(m.room));

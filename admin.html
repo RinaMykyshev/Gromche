@@ -46,7 +46,7 @@ small{color:#c9ceff}
 const $=id=>document.getElementById(id); let pw='';
 const store={get(){try{return JSON.parse(localStorage.getItem('links'))||[]}catch{return[]}},set(v){try{localStorage.setItem('links',JSON.stringify(v))}catch{}}};
 const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};
-const ERR={password:'Неверный пароль.',wait:'Слишком много попыток. Подожди 10 минут.',off:'На сервере не задан ADMIN_PASSWORD.',bad:'Проверь имя и срок.'};
+const ERR={password:'Неверный пароль.',wait:'Слишком много попыток. Подожди 10 минут.',short:'Пароль в Render слишком короткий. Поставь в ADMIN_PASSWORD не меньше 10 символов и сохрани.',off:'На сервере не задан ADMIN_PASSWORD.',bad:'Проверь имя и срок.'};
 async function api(o){let r;try{r=await(await fetch('/admin/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...o,password:pw})})).json()}catch{r={e:'net'}} if(r.e) say(ERR[r.e]||'Нет связи с сервером. Попробуй ещё раз.'); else say(''); return r}
 $('login').onsubmit=async e=>{e.preventDefault();pw=$('pw').value;const r=await api({check:1});if(r.ok){$('login').hidden=true;$('app').hidden=false;draw()}};
 $('make').onsubmit=async e=>{e.preventDefault();const r=await api({name:$('name').value,until:Date.now()+$('term').value*864e5});if(r.token){store.set([r,...store.get()]);$('name').value='';draw();say('Ссылка готова. Скопируй её и отправь клиенту.')}};

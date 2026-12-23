@@ -4,7 +4,7 @@
 const crypto = require('crypto');
 const PASSWORD = process.env.ADMIN_PASSWORD || '';
 const on = PASSWORD.length > 0;
-if (on && PASSWORD.length < 10) { console.error('ADMIN_PASSWORD слишком короткий: нужно не меньше 10 символов'); process.exit(1); }
+const short = on && PASSWORD.length < 10;   // игра закрыта, а страница продавца объяснит, что исправить
 const secret = on ? crypto.scryptSync(PASSWORD, 'gromche-links-v1', 32) : null;
 const revoked = new Set((process.env.REVOKED || '').split(/[\s,]+/).filter(Boolean));
 const sign = s => crypto.createHmac('sha256', secret).update(s).digest('base64url').slice(0, 22);
@@ -30,6 +30,7 @@ setInterval(() => { for (const [k, v] of tries) if (Date.now() - v.t > 600000) t
 function handle(req, res) {
   const reply = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   if (!on) return reply(404, { e: 'off' });
+  if (short) return reply(403, { e: 'short' });
   if (req.method !== 'POST') return reply(405, { e: 'method' });
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
   const f = tries.get(ip); if (f && f.n >= 8 && Date.now() - f.t < 600000) return reply(429, { e: 'wait' });

@@ -296,13 +296,13 @@ function frame(now){
   // отсчёт
   const cd=$('cd'); let s='';
   if(st.phase==='countdown'){ const k=Math.ceil((goAt-now)/1000); s=k>3?'':String(Math.max(1,k)); } else if(elapsed<1.3) s=t('go');
-  if(s!==cdShown){ if(s) sfx(s.length>1?'go':'count'); cdShown=s; cd.textContent=s; cd.className=s.length>1?'word':''; cd.hidden=!s; }
+  if(s!==cdShown){ if(s) s.length>1?sfx('go'):sfx('count',+s); cdShown=s; cd.textContent=s; cd.className=s.length>1?'word':''; cd.hidden=!s; }
 }
 requestAnimationFrame(frame);
 
 /* ---- Звук: браузер разрешает его только после первого нажатия ---- */
 let snd=null, vol=store.get('vol')??'0.9', heard=0;
-function wake(){ if(!snd){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return; snd=GameSound(new AC()); snd.volume(0); setInterval(()=>snd.run(snd.ctx.currentTime+.25),60); } snd.ctx.resume(); tune(); snd.volume(+vol); }
+function wake(){ if(!snd){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return; snd=GameSound(new AC()); snd.volume(0); } snd.ctx.resume(); tune(); snd.volume(+vol); }
 const sfx=(n,...a)=>{ if(snd?.ctx.state==='running'&&+vol) snd.play[n](...a); };
 function tune(){ if(!snd||!st) return; const ph=st.phase; snd.music(!+vol?null:ph==='race'?'race':'lobby'); snd.duck(ph==='countdown'); if(ph!=='race') snd.engine(0); }
 function setVol(v){ vol=v; store.set('vol',v); wake(); showVol(); }

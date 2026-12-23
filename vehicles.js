@@ -24,5 +24,5 @@
   const svg = (i, color) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 64" width="240" height="128">${draw[i](color)}</svg>`;
   // Для тёмного экрана: та же машинка со светлым контуром
   const glow = (i, color) => { const d = draw[i](color); return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -3.2 132 70.4" width="264" height="141"><style>.o *{stroke:#eef0ff;stroke-width:9;stroke-linejoin:round;stroke-linecap:round}</style><g class="o">${d}</g>${d}</svg>`; };
-  window.VEHICLES = { count: draw.length, svg, glow: (i, c) => 'data:image/svg+xml,' + encodeURIComponent(glow(i, c)), url: (i, c) => 'data:image/svg+xml,' + encodeURIComponent(svg(i, c)) };
+  window.VEHICLES = { colors: ['#e5261f', '#ff8a00', '#ffd021', '#7ac70c', '#12a150', '#00b8c4', '#1f7ae0', '#3b3fd9', '#8b3fd9', '#ff4fa3', '#8a5a33', '#f4f5fa'], count: draw.length, svg, glow: (i, c) => 'data:image/svg+xml,' + encodeURIComponent(glow(i, c)), url: (i, c) => 'data:image/svg+xml,' + encodeURIComponent(svg(i, c)) };
 })();

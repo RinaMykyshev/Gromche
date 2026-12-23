@@ -11,19 +11,19 @@ const PORT = process.env.PORT || 3000;
 // Заполняется программой-запускалкой (launcher.js): публичная ссылка для QR
 const link = { managed: false, state: 'wait', urls: [], sure: [] };
 let readAsset = null, onLoadTest = null, turn = 0;
-const VERSION = '8';
+const VERSION = '9';
 const MAX_PLAYERS = 400;  // рассчитано на 300 человек, остальное запас
 const TRACK = { short: 14, mid: 24, long: 40 };       // секунд до финиша при максимальном крике
 const SENS = { high: 0.7, normal: 1, low: 1.6 };      // степень: меньше = легче ехать
 const GRACE = 12;                                     // секунд на доезд после первого финиша
 const COUNTDOWN = 4000;
-const COLORS = ['#e5261f', '#1f7ae0', '#12a150', '#ff8a00', '#8b3fd9', '#00a7b5', '#e0408f', '#7a8a00'];
+const COLORS = ['#e5261f', '#ff8a00', '#ffd021', '#7ac70c', '#12a150', '#00b8c4', '#1f7ae0', '#3b3fd9', '#8b3fd9', '#ff4fa3', '#8a5a33', '#f4f5fa'];  // те же, что в vehicles.js
 
 /* ---------- HTTP ---------- */
 const PAGES = { '/': 'host.html', '/play': 'play.html', '/vehicles.js': 'vehicles.js', '/audio.js': 'audio.js' };
 const FONTS = { unbounded: 'unbounded', golos: 'golos-text' };
 const fontFile = (font, f) => path.join(__dirname, 'node_modules', '@fontsource-variable', FONTS[font], f);
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.woff2': 'font/woff2' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };
 
 function sendFile(res, file, cache, key) {
   const read = readAsset ? cb => { try { cb(null, readAsset(key)); } catch (e) { cb(e); } } : cb => fs.readFile(file, cb);
@@ -66,6 +66,8 @@ const server = http.createServer(async (req, res) => {
   if (PAGES[p]) return sendFile(res, path.join(__dirname, PAGES[p]), 'no-cache', PAGES[p]);
   const f = p.match(/^\/fonts\/(unbounded|golos)\/((?:files\/)?[\w-]+\.(?:css|woff2))$/);
   if (f) return sendFile(res, fontFile(f[1], f[2]), 'public, max-age=604800', `fonts/${f[1]}/${f[2]}`);
+  const a = p.match(/^\/sfx\/([a-z]+)\.mp3$/);
+  if (a) return sendFile(res, path.join(__dirname, 'sfx', a[1] + '.mp3'), 'public, max-age=604800', `sfx/${a[1]}.mp3`);
   if (p === '/qr.svg') {
     const code = String(url.searchParams.get('room') || '');
     if (!/^\d{4}$/.test(code)) { res.writeHead(400); return res.end(); }
@@ -256,6 +258,7 @@ wss.on('connection', (ws, req) => {
         } else if (p.ws && p.ws !== ws) { const o = p.ws; p.ws = null; o.close(); }
         p.name = cleanName(m.name, r, p);
         p.car = Number.isInteger(m.car) && m.car >= 0 && m.car < 8 ? m.car : 0;
+        if (COLORS[m.color]) p.color = COLORS[m.color];
         p.mic = !!m.mic; p.ws = ws;
         room = r; player = p; r.dirty = true;
         send(ws, youMsg(r, p));
@@ -268,7 +271,11 @@ wss.on('connection', (ws, req) => {
     if (player.ws !== ws) return;
     if (m.t === 'lv' && Number.isFinite(m.v)) { player.lv = Math.max(0, Math.min(1, m.v)); player.lvAt = now(); }
     else if (m.t === 'mic') { player.mic = !!m.on; room.dirty = true; }
-    else if (m.t === 'car' && Number.isInteger(m.car) && m.car >= 0 && m.car < 8) { player.car = m.car; room.dirty = true; }
+    else if (m.t === 'car' && Number.isInteger(m.car) && m.car >= 0 && m.car < 8) {
+      if (player.racing && room.phase !== 'results') return;   // во время гонки машину не меняют
+      player.car = m.car; if (COLORS[m.color]) player.color = COLORS[m.color];
+      room.dirty = true; send(ws, youMsg(room, player));
+    }
   });
   ws.on('close', () => {
     if (!room) return;

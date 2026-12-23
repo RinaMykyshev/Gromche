@@ -27,6 +27,14 @@ label{display:grid;gap:6px;font-weight:600}
 .cars button{border:3px solid transparent;background:#fff8;border-radius:12px;padding:8px 4px;cursor:pointer;min-height:56px}
 .cars button[aria-pressed=true]{border-color:var(--ink);background:#fff}
 .cars img{width:100%;display:block}
+.colors{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.colors button{height:42px;border:3px solid #15161a40;border-radius:12px;cursor:pointer;padding:0}
+.colors button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px var(--sun) inset,0 0 0 5px var(--ink) inset}
+#picker{display:grid;gap:10px}
+dialog{border:0;padding:20px;margin:auto auto 0;width:100%;max-width:480px;background:var(--sun);color:var(--ink);border-radius:20px 20px 0 0}
+dialog::backdrop{background:#15161a99}
+#sheetBox{margin-bottom:14px}
+#look{border:3px solid var(--ink);border-radius:12px;background:none;padding:10px 18px;font-weight:600;cursor:pointer}
 .err{background:var(--red);color:#fff;border-radius:12px;padding:12px 16px;font-weight:600}
 .small{font-size:15px}
 #game{align-items:center;text-align:center;justify-content:space-between}
@@ -55,7 +63,7 @@ body.go{background:#fff}
   <form id="form" style="display:contents">
     <label id="codeBox"><span data-i="code"></span><input class="field" id="code" inputmode="numeric" maxlength="4" autocomplete="off"></label>
     <label><span data-i="nick"></span><input class="field" id="name" maxlength="16" autocomplete="nickname" enterkeyhint="done"></label>
-    <div class="cars" id="cars"></div>
+    <div id="pickHome"><div id="picker"><div class="cars" id="cars"></div><div class="colors" id="colors"></div></div></div>
     <div class="err" id="err" role="alert" hidden></div>
     <button class="big" id="go" data-i="join"></button>
   </form>
@@ -65,6 +73,7 @@ body.go{background:#fff}
 <main id="game" hidden>
   <div id="who"></div>
   <img id="car" alt="">
+  <button id="look" data-i="look" hidden></button>
   <div id="status" role="status"></div>
   <p id="hint"></p>
   <div class="road"><b id="bar"></b></div>
@@ -72,6 +81,7 @@ body.go{background:#fff}
   <button class="big" id="tap" data-i="tap" hidden></button>
   <button class="big" id="fixMic" data-i="fixMic" hidden></button>
 </main>
+<dialog id="sheet"><div id="sheetBox"></div><button class="big" id="lookOk" data-i="done"></button></dialog>
 <script src="/vehicles.js"></script>
 <script>
 const T = {
@@ -79,13 +89,13 @@ const T = {
     noMic:'Играть без микрофона', privacy:'Звук не записывается и никуда не отправляется. Телефон передаёт только уровень громкости.', net:'Связь пропала, подключаемся…',
     tap:'ЖМИ БЫСТРЕЕ!', fixMic:'Включить микрофон снова', ready:'Ты в игре', readyHint:'Крикни для проверки: шкала должна вырасти. Старт скоро, смотри на экран.', readyTap:'Старт скоро, смотри на экран. Ты едешь нажатиями на кнопку.',
     wait:'Гонка уже идёт', waitHint:'Ты поедешь в следующей.', cd:'Приготовься', shout:'КРИЧИ!', press:'ЖМИ!', place:'место', of:'из', finish:'Финиш!', resHint:'Следующую гонку запустят с экрана.',
-    needName:'Введи никнейм.', needCode:'Введи 4 цифры кода с экрана.', noroom:'Такой игры нет. Проверь код на экране или отсканируй QR ещё раз.', full:'Все места заняты.', kicked:'Ведущий убрал тебя из игры. Можно войти снова.',
+    look:'Сменить машину и цвет', done:'Готово', needName:'Введи никнейм.', needCode:'Введи 4 цифры кода с экрана.', noroom:'Такой игры нет. Проверь код на экране или отсканируй QR ещё раз.', full:'Все места заняты.', kicked:'Ведущий убрал тебя из игры. Можно войти снова.',
     micNo:'Нет доступа к микрофону. Разреши его в настройках браузера и попробуй ещё раз.', micApp:'Здесь микрофон недоступен. Открой ссылку в Safari или Chrome.', connecting:'Подключаемся…' },
   kk: { title:'Айқайла!', intro:'Телефонға айқайла, сонда көлігің жүреді. Неғұрлым қатты болса, соғұрлым жылдам.', code:'Экрандағы код', nick:'Никнеймің', join:'Микрофонды қосып, кіру',
     noMic:'Микрофонсыз ойнау', privacy:'Дыбыс жазылмайды және ешқайда жіберілмейді. Телефон тек дауыс деңгейін береді.', net:'Байланыс үзілді, қайта қосылудамыз…',
     tap:'ЖЫЛДАМ БАС!', fixMic:'Микрофонды қайта қосу', ready:'Сен ойындасың', readyHint:'Тексеру үшін айқайлап көр: шкала өсуі керек. Старт жақында, экранға қара.', readyTap:'Старт жақында, экранға қара. Сен батырманы басып жүресің.',
     wait:'Жарыс жүріп жатыр', waitHint:'Сен келесі жарысқа қатысасың.', cd:'Дайындал', shout:'АЙҚАЙЛА!', press:'БАС!', place:'орын', of:'/', finish:'Мәре!', resHint:'Келесі жарыс экраннан басталады.',
-    needName:'Никнейміңді жаз.', needCode:'Экрандағы 4 санды жаз.', noroom:'Мұндай ойын жоқ. Экрандағы кодты тексер немесе QR-ды қайта сканерле.', full:'Барлық орын толы.', kicked:'Жүргізуші сені ойыннан шығарды. Қайта кіруге болады.',
+    look:'Көлік пен түсті ауыстыру', done:'Дайын', needName:'Никнейміңді жаз.', needCode:'Экрандағы 4 санды жаз.', noroom:'Мұндай ойын жоқ. Экрандағы кодты тексер немесе QR-ды қайта сканерле.', full:'Барлық орын толы.', kicked:'Жүргізуші сені ойыннан шығарды. Қайта кіруге болады.',
     micNo:'Микрофонға рұқсат жоқ. Браузер баптауынан рұқсат беріп, қайталап көр.', micApp:'Мұнда микрофон жұмыс істемейді. Сілтемені Safari немесе Chrome арқылы аш.', connecting:'Қосылудамыз…' }
 };
 const $ = id => document.getElementById(id);
@@ -101,10 +111,20 @@ $('codeBox').hidden = room.length === 4;
 $('name').value = store.get('name') || '';
 for (let i=0;i<VEHICLES.count;i++){
   const b = document.createElement('button'); b.type='button'; b.setAttribute('aria-label', String(i+1));
-  const im = new Image(); im.alt=''; im.src = VEHICLES.url(i,'#e5261f'); b.append(im);
+  const im = new Image(); im.alt=''; b.append(im);
   b.onclick = () => { car=i; store.set('car',i); mark(); }; $('cars').append(b);
 }
-const mark = () => [...$('cars').children].forEach((b,i)=>b.setAttribute('aria-pressed', i===car));
+let color = Number(store.get('color') ?? Math.floor(Math.random()*VEHICLES.colors.length)) || 0;
+VEHICLES.colors.forEach((c,i) => { const b=document.createElement('button'); b.type='button'; b.style.background=c; b.setAttribute('aria-label', String(i+1)); b.onclick=()=>{ color=i; store.set('color',i); mark(); }; $('colors').append(b); });
+function mark(){
+  [...$('cars').children].forEach((b,i)=>{ b.setAttribute('aria-pressed', i===car); b.firstChild.src = VEHICLES.url(i, VEHICLES.colors[color]); });
+  [...$('colors').children].forEach((b,i)=>b.setAttribute('aria-pressed', i===color));
+  if (me && ws?.readyState===1) ws.send(JSON.stringify({ t:'car', car, color }));
+}
+$('look').onclick = () => { $('sheetBox').append($('picker')); $('sheet').showModal(); };
+$('lookOk').onclick = () => $('sheet').close();
+$('sheet').onclick = e => { if (e.target===$('sheet')) $('sheet').close(); };
+$('sheet').onclose = () => $('pickHome').append($('picker'));
 mark();
 for (let i=0;i<14;i++){ const e=document.createElement('i'); e.style.height=(28+i*5.5)+'%'; $('meter').append(e); }
 const fail = k => { $('err').textContent = t(k); $('err').hidden = !k; };
@@ -171,7 +191,7 @@ function connect(){
   clearTimeout(retryTimer);
   const s = ws = new WebSocket(links[li%links.length].replace(/^http/,'ws')+'/ws');
   let ok = false; const slow = setTimeout(() => { if (!ok){ s.close(); s.onclose?.(); } }, 8000);
-  s.onopen = () => s.send(JSON.stringify({ t:'join', room, token:store.get('token'), name:store.get('name'), car, mic:useMic }));
+  s.onopen = () => s.send(JSON.stringify({ t:'join', room, token:store.get('token'), name:store.get('name'), car, color, mic:useMic }));
   s.onmessage = ev => {
     const m = JSON.parse(ev.data);
     if (m.t==='links') setLinks(m.urls);
@@ -210,7 +230,7 @@ function cheer(m){
     requestAnimationFrame(f); })(last);
 }
 function leave(k){
-  wantOn=false; clearTimeout(retryTimer); ws?.close(); me=null; $('net').hidden=true;
+  wantOn=false; if ($('sheet').open) $('sheet').close(); clearTimeout(retryTimer); ws?.close(); me=null; $('net').hidden=true;
   $('game').hidden=true; $('join').hidden=false; document.body.className=''; $('go').disabled=false; $('go').textContent=t('join');
   if (k==='noroom') $('codeBox').hidden=false, $('code').value=room;
   fail(k);
@@ -248,6 +268,8 @@ function render(){
     if (me.place){ s=`${t('finish')} ${me.place} ${t('place')}`; pos=1; }
     else { s=t(useMic?'shout':'press'); if (live){ pos=live.pos; h=`${live.rank} ${t('place')} ${t('of')} ${live.total}`; } }
   } else { s=`${me.place} ${t('place')}`; h=t('resHint'); }
+  const free = !me.racing || ph==='lobby' || ph==='results';
+  $('look').hidden = !free; if (!free && $('sheet').open) $('sheet').close();
   $('status').textContent=s; $('hint').textContent=h; $('bar').style.width=pos*100+'%';
   document.body.className = ph==='race' && me.racing && !me.place ? 'go' : '';
   micState();
